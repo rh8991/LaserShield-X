@@ -1,7 +1,7 @@
 /* =========================================================
    מנוע האתר – ניווט, שמירת התקדמות ואינטראקציות
    ========================================================= */
-const STORE_KEY = "lasershield-x-v2";
+const STORE_KEY = "lasershield-x-v3";
 const app = document.getElementById("app");
 
 let state = load();
@@ -122,7 +122,6 @@ function collectedDigits(m) {
     const key = `${m.id}-${i}`, ix = s.interaction;
     if (!state.solved[key]) return;
     if (ix && ix.boxCode) { digits = [...state.data[key]]; unordered = false; }
-    else if (ix && ix.type === "angles") digits = state.data["m1-angles"].map(r => r[1] + "°");
     else {
       const d = s.digits || (ix && ix.digits);
       if (d) { digits.push(...d); unordered = !!(ix && ix.unordered); }
@@ -201,10 +200,11 @@ function renderMission(m) {
     slideTitle = "פותחים את התיבה!";
     inner = finishHtml(m, s);
   } else {
-    inner = `<div class="s-text"><div class="body">${s.html}</div>
+    inner = `<div class="s-text ${s.layout || ""}"><div class="body">${s.html}</div>
       ${s.svg ? `<div class="illus">${SVGS[s.svg]}</div>` : ""}
       ${s.html2 ? `<div class="body">${s.html2}</div>` : ""}
-      ${s.image ? photo(s.image) : ""}</div>
+      ${s.image ? photo(s.image) : ""}
+      ${s.images ? `<div class="photos">${s.images.map(photo).join("")}</div>` : ""}</div>
       ${s.interaction ? `<div class="interaction s-side" id="ix"></div><div id="reveal" aria-live="polite"></div>` : ""}`;
     if (s.interaction && !state.solved[key]) canNext = false;
     if (s.digits && !s.interaction && !state.solved[key]) { state.solved[key] = true; save(); }
@@ -242,7 +242,6 @@ function renderMission(m) {
     state.slide[m.id] = i + 1; save(); renderMission(m); window.scrollTo(0, 0);
   };
 
-  if ($("#angleSummary")) angleSummary();
   if (s.interaction) {
     const r = s.interaction.reveal;
     const reveal = () => {
@@ -253,23 +252,37 @@ function renderMission(m) {
       $("#next").disabled = false;
       drawCodeBar(m);
       reveal();
+      fitText();
       if (r) $("#reveal").scrollIntoView({ behavior: "smooth", block: "nearest" });
     });
   }
+  fitText();
 }
+
+/* הכתב הגדול ביותר שנכנס במסך בלי גלילה */
+function fitText() {
+  const slide = $(".mission-view .slide");
+  if (!slide) return;
+  slide.style.fontSize = "";
+  const base = parseFloat(getComputedStyle(slide).fontSize);
+  if (window.innerWidth < 700) return;                       // בטלפון גוללים
+  for (let px = 29; px >= base - 3; px--) {
+    slide.style.fontSize = px + "px";
+    if (document.documentElement.scrollHeight <= window.innerHeight) return;
+  }
+  slide.style.fontSize = "";
+}
+let fitWidth = window.innerWidth;
+window.addEventListener("resize", () => {                    // סיבוב המסך; פתיחת מקלדת לא משנה את הרוחב
+  if (window.innerWidth !== fitWidth) { fitWidth = window.innerWidth; fitText(); }
+});
+if (document.fonts) document.fonts.ready.then(fitText);
 
 function photo(img) {
   return `<figure class="photo">
-    <img src="${img.src}" alt="${img.caption}" onerror="this.parentNode.classList.add('missing');this.remove()">
+    <img src="${img.src}" alt="${img.caption}" onload="fitText()" onerror="this.parentNode.classList.add('missing');this.remove()">
     <div class="ph">📷 ${img.caption}<br><small>(יש להוסיף קובץ ${img.src})</small></div>
   </figure>`;
-}
-
-function angleSummary() {
-  const d = state.data["m1-angles"];
-  if (!d) return;
-  $("#angleSummary").innerHTML = `<div class="angle-recap">${d.map((r, k) =>
-    `<span style="--c:${MISSIONS[0].slides[1].interaction.rows[k].color}">${esc(r[1] || "?")}°</span>`).join("")}</div>`;
 }
 
 /* ---------- אינטראקציות ---------- */
@@ -408,10 +421,45 @@ function mountInteraction(ix, key, onSolved) {
         const vals = ix.rows.map(() => ["", ""]);
         box.querySelectorAll("input").forEach(inp => vals[inp.dataset.r][inp.dataset.c] = inp.value.replace(/\D/g, ""));
         if (vals.some(r => !r[0] || !r[1])) return fail("מלאו את כל הזוויות");
-        state.data["m1-angles"] = vals; save();
-        if (vals.some(r => r[0] !== r[1])) return fail("משהו לא מסתדר במדידות… מדדו שוב והשוו בין הזוויות");
+        if (vals.flat().some(v => +v < 10 || +v > 89)) return fail("כל זווית צריכה להיות מספר דו־ספרתי, בין 10 ל־89");
+        const uneven = vals.findIndex(r => +r[0] !== +r[1]);
+        if (uneven >= 0) return fail(`${ix.rows[uneven].label}: זווית ההחזרה צריכה להיות שווה לזווית הפגיעה. מדדו שוב`);
+        if (new Set(vals.map(r => +r[1])).size < vals.length) return fail("לכל צבע יש זווית אחרת. בדקו שוב את המדידות");
+        if (CONFIG.redBoxCode && tensCode(vals) !== String(CONFIG.redBoxCode)) return fail("אחת המדידות לא מדויקת. ודאו שהקרן עוברת בדיוק דרך החור ומדדו שוב");
+        // מדידה חדשה משנה את הקוד, ולכן פותרים אותו מחדש
+        screens(MISSIONS[0]).forEach((s, k) => { if (s.interaction && s.interaction.type === "traffic" && state.data[`m1-${k}`] !== tensCode(vals)) delete state.solved[`m1-${k}`]; });
+        state.data["m1-angles"] = vals;
         win(null); $(".feedback", box).innerHTML = "✔ נשמר";
       };
+      break;
+    }
+
+    // הזוויות מוצגות בסדר אקראי; הרמזור והספרות משמאל לימין: אדום, צהוב, ירוק
+    case "traffic": {
+      const rows = MISSIONS[0].slides.find(s => s.interaction && s.interaction.type === "angles").interaction.rows;
+      const vals = state.data["m1-angles"] || [];
+      const answer = String(ix.answer ?? tensCode(vals));
+      const mixed = rows.map((_, k) => k);
+      do shuffle(mixed); while (mixed.every((v, k) => v === k));   // אף פעם לא בסדר הנכון
+      const value = solved ? answer : "";
+      box.innerHTML = `<label class="ix-label">זוויות ההחזרה שמדדתם:</label>
+        <div class="angle-recap">${mixed.map(k => `<span style="--c:${rows[k].color}">${esc(vals[k] ? vals[k][1] : "?")}°</span>`).join("")}</div>
+        <label class="ix-label">${ix.label}</label>
+        <div class="traffic">${rows.map((r, k) => `<div style="--c:${r.color}"><i></i>
+          <input class="code" inputmode="numeric" maxlength="1" aria-label="ספרת העשרות של ${r.label}" value="${esc(value[k] || "")}"></div>`).join("")}</div>
+        <button class="btn primary">בדיקה</button><div class="feedback ${solved ? "ok" : ""}">${solved ? "✔ נכון!" : ""}</div>`;
+      const inputs = [...box.querySelectorAll("input")];
+      const check = () => {
+        const v = inputs.map(x => x.value).join("");
+        if (v.length < inputs.length) return fail("הזינו ספרה מתחת לכל אור");
+        if (v !== answer) return fail("לא נכון. זכרו: רק ספרת העשרות, לפי סדר הרמזור");
+        state.data[key] = v; win(null);
+      };
+      inputs.forEach((inp, k) => {
+        inp.oninput = () => { inp.value = inp.value.replace(/\D/g, ""); if (inp.value && inputs[k + 1]) inputs[k + 1].focus(); };
+        inp.onkeydown = e => { if (e.key === "Enter") check(); };
+      });
+      $("button", box).onclick = check;
       break;
     }
 
@@ -464,6 +512,9 @@ function renderFinal() {
 }
 
 /* ---------- עזרים ---------- */
+// ספרת העשרות של כל זווית החזרה, לפי סדר השורות (אדום, צהוב, ירוק)
+function tensCode(vals) { return vals.map(r => Math.floor(+r[1] / 10)).join(""); }
+
 function showModal(html, ok) {
   const m = document.createElement("div");
   m.className = "modal-back";

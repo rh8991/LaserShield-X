@@ -16,10 +16,13 @@
 html, body { margin: 0; }
 body {
   font-family: "Rubik", "Segoe UI", Arial, sans-serif;
-  background: radial-gradient(1200px 600px at 80% -10%, #1a2550 0%, transparent 60%), var(--bg);
+  background:
+    linear-gradient(rgba(56,225,255,.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(56,225,255,.045) 1px, transparent 1px) 0 0 / 44px 44px,
+    radial-gradient(1200px 600px at 80% -10%, #1a2550 0%, transparent 60%), var(--bg);
   color: var(--text);
-  font-size: 19px;
-  line-height: 1.6;
+  font-size: 23px;
+  line-height: 1.5;
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -122,12 +125,39 @@ input:focus, textarea:focus { outline: 2px solid var(--mc); border-color: transp
 .remember { background: #0a1020; border: 1px dashed var(--mc); border-radius: 12px; padding: 12px 16px; margin: 10px 0; }
 .hint summary { min-height: 44px; line-height: 44px; cursor: pointer; color: var(--cyan); }
 .gim { direction: rtl; word-spacing: 10px; background: #0a1020; padding: 10px; border-radius: 10px; margin-top: 6px; font-size: .9em; }
-.traffic { display: inline-flex; gap: 8px; background: #111; padding: 8px 14px; border-radius: 30px; margin-bottom: 10px; }
-.traffic span { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 10px currentColor; }
-.angle-recap { display: flex; gap: 10px; margin-bottom: 10px; }
-.angle-recap span { border: 2px solid var(--c); border-radius: 12px; padding: 6px 14px; font-weight: 700; direction: ltr; }
+.traffic { direction: ltr; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: min(340px, 100%); margin: 0 auto; background: #05070d; border: 2px solid var(--line); padding: 14px 18px; border-radius: 24px; }
+.traffic div { display: grid; justify-items: center; gap: 10px; }
+.traffic i { width: 54px; height: 54px; border-radius: 50%; background: var(--c); box-shadow: 0 0 20px var(--c), inset 0 -6px 12px rgba(0,0,0,.35); }
+.traffic input.code { letter-spacing: 0; padding: 6px; border: 2px solid var(--c); }
+.angle-recap { display: flex; justify-content: center; gap: 12px; margin-bottom: 14px; }
+.angle-recap span { border: 2px solid var(--c); border-radius: 12px; padding: 4px 16px; font-size: 1.25em; font-weight: 700; direction: ltr; }
 .numtable { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 10px 0; }
 .numtable span { border-inline-start: 8px solid var(--c); background: #0a1020; border-radius: 10px; padding: 8px 12px; display: flex; justify-content: space-between; }
+
+/* הנחיות */
+.checklist, .bullets { list-style: none; counter-reset: c; padding: 0; margin: 0 0 .8em; display: grid; gap: 8px; }
+.checklist li, .bullets li { position: relative; padding-inline-start: 1.9em; }
+.checklist li { counter-increment: c; }
+.checklist li::before { content: counter(c); position: absolute; inset-inline-start: 0; top: .1em; width: 1.4em; height: 1.4em; display: grid; place-content: center; border: 2px solid var(--mc); border-radius: 8px; color: var(--mc); font-weight: 700; font-size: .85em; line-height: 1; }
+.bullets li::before { content: ""; position: absolute; inset-inline-start: 10px; top: .5em; width: 12px; height: 12px; transform: rotate(45deg); background: var(--mc); box-shadow: 0 0 10px var(--mc); }
+.key { font-size: 1.25em; font-weight: 700; line-height: 1.4; padding: 14px 18px; border-inline-start: 5px solid var(--mc); background: color-mix(in srgb, var(--mc) 12%, transparent); border-radius: 8px; }
+.rgb-words { font-size: 1.2em; }
+.rgb-words b { color: var(--c); text-shadow: 0 0 12px var(--c); }
+
+/* חצי מסך הוראות, חצי מסך תמונות */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+.photos { display: grid; gap: 14px; }
+.photos .photo { margin: 0; }
+.photos .photo img { max-height: 70vh; object-fit: contain; }
+.photos .photo.missing .ph { display: grid; place-content: center; aspect-ratio: 3 / 4; max-height: 62vh; width: 100%; }
+
+/* מסגרת "תצוגת בקרה" */
+.slide, .intro { position: relative; }
+.slide::before, .slide::after, .intro::before, .intro::after { content: ""; position: absolute; width: 34px; height: 34px; border: 3px solid var(--mc); pointer-events: none; filter: drop-shadow(0 0 6px var(--mc)); }
+.slide::before, .intro::before { top: -4px; right: -1px; border-left: 0; border-bottom: 0; border-top-right-radius: var(--r); }
+.slide::after, .intro::after { bottom: -1px; left: -1px; border-right: 0; border-top: 0; border-bottom-left-radius: var(--r); }
+.slide h2 { text-shadow: 0 0 16px color-mix(in srgb, var(--mc) 55%, transparent); }
+.slide .s-head h2::after { content: ""; display: block; height: 2px; margin-top: 8px; background: linear-gradient(to left, var(--mc), transparent); }
 
 /* איורים */
 .illus { margin: 12px 0; display: flex; justify-content: center; }
@@ -139,6 +169,7 @@ input:focus, textarea:focus { outline: 2px solid var(--mc); border-color: transp
 .jet-svg { width: min(350px, 100%); height: auto; background: #0a1020; border-radius: 12px; }
 .beam.faint { opacity: .35; }
 .rgb-svg { width: min(300px, 100%); height: auto; }
+.lamps-svg { width: min(400px, 100%); height: auto; }
 .photo { margin: 14px 0; border-radius: 14px; overflow: hidden; }
 .photo img { width: 100%; display: block; }
 .photo .ph { display: none; }
@@ -254,7 +285,7 @@ input.code { margin: 0; font-size: 1.8em; letter-spacing: .4em; text-align: cent
    הוראות מימין, תשובה משמאל, והסבר ואיור לכל הרוחב מתחתן.
    ========================================================= */
 @media (min-width: 1000px) and (orientation: landscape) {
-  body { font-size: 18px; line-height: 1.5; }
+  body { font-size: 21px; line-height: 1.42; }
   main { max-width: 1300px; padding: 10px 20px; }
   p { margin-bottom: .6em; }
   .card { padding: 16px 24px; }
@@ -294,7 +325,7 @@ input.code { margin: 0; font-size: 1.8em; letter-spacing: .4em; text-align: cent
   .photo .ph { padding: 20px; }
   .photo img { max-height: 46vh; object-fit: contain; }
   .refr { padding: 6px; font-size: .8em; }
-  .refr svg { height: 142px; }
+  .refr svg { height: 132px; }
   .rgb-svg { width: auto; height: 190px; }
   .illus { margin: 8px 0; }
   .remember { padding: 8px 14px; margin: 6px 0; }
