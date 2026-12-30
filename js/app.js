@@ -74,7 +74,7 @@ function renderHub() {
       </a>`;
     }).join("")}
   </div>
-  ${doneCount === MISSIONS.length ? `<a class="btn primary big final-btn" href="#final">🔐 לכספת הראשית</a>` : ""}
+  ${doneCount === MISSIONS.length ? `<a class="btn primary big final-btn" href="#final">🎉 סיום – לרצועות שאספנו</a>` : ""}
   <footer class="foot"><button class="link" id="reset">איפוס (למדריך)</button></footer>`;
   $("#reset").onclick = teacherReset;
   $(".strips-btn").onclick = showStrips;
@@ -509,6 +509,7 @@ function renderFinal() {
   mountInteraction({ type: "code", label: "קוד הכספת הראשית", answer: CONFIG.finalCode, length: 6, success: FINAL.success }, "final", () => {
     state.finalDone = true; save(); $(".final").classList.add("open"); $(".vault").textContent = "🔓"; confetti();
   });
+  confetti();   // חוגגים גם בכניסה למסך, על איסוף כל הרצועות
 }
 
 /* ---------- עזרים ---------- */
